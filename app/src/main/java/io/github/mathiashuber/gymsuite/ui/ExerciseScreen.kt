@@ -73,7 +73,13 @@ private const val TREND_WINDOW = 5
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExerciseScreen(vm: AppViewModel, seriesId: String, onBack: () -> Unit, onReplace: (String) -> Unit) {
+fun ExerciseScreen(
+    vm: AppViewModel,
+    seriesId: String,
+    onBack: () -> Unit,
+    onReplace: (String) -> Unit,
+    onOpenWorkout: (Long) -> Unit,
+) {
     val store by vm.store.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val userData by vm.userData.collectAsStateWithLifecycle()
@@ -255,6 +261,7 @@ fun ExerciseScreen(vm: AppViewModel, seriesId: String, onBack: () -> Unit, onRep
                     },
                     onToggleSet = { index -> vm.updateUserData { it.toggleSet(w.activityId, index) } },
                     onToggleWorkout = { vm.updateUserData { it.toggleWorkout(w.activityId) } },
+                    onAnalyze = { onOpenWorkout(w.activityId) },
                 )
                 HorizontalDivider()
             }
@@ -350,6 +357,7 @@ private fun SessionRow(
     onClick: () -> Unit,
     onToggleSet: (Int) -> Unit,
     onToggleWorkout: () -> Unit,
+    onAnalyze: () -> Unit,
 ) {
     val sets = workout.sets.filter { it.exerciseKey in keys }
     val workoutExcluded = userData.isWorkoutExcluded(workout.activityId)
@@ -411,8 +419,11 @@ private fun SessionRow(
                         }
                     }
                 }
-                TextButton(onClick = onToggleWorkout) {
-                    Text(if (workoutExcluded) "Include this workout again" else "Exclude whole workout")
+                Row {
+                    TextButton(onClick = onToggleWorkout) {
+                        Text(if (workoutExcluded) "Include this workout again" else "Exclude whole workout")
+                    }
+                    TextButton(onClick = onAnalyze) { Text("Heart rate & rests") }
                 }
             }
         }

@@ -17,6 +17,8 @@ import io.github.mathiashuber.gymsuite.ui.ExerciseScreen
 import io.github.mathiashuber.gymsuite.ui.GymSuiteTheme
 import io.github.mathiashuber.gymsuite.ui.HomeScreen
 import io.github.mathiashuber.gymsuite.ui.LoginScreen
+import io.github.mathiashuber.gymsuite.ui.RecentWorkoutsScreen
+import io.github.mathiashuber.gymsuite.ui.WorkoutAnalysisScreen
 import io.github.mathiashuber.gymsuite.ui.SettingsScreen
 
 sealed interface Screen {
@@ -26,6 +28,8 @@ sealed interface Screen {
     data class Exercise(val seriesId: String) : Screen
     data object Eras : Screen
     data class Era(val key: Long) : Screen
+    data object Recent : Screen
+    data class Workout(val activityId: Long) : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -49,6 +53,7 @@ private fun App(vm: AppViewModel = viewModel()) {
             onOpenExercise = { stack.add(Screen.Exercise(it)) },
             onOpenSettings = { stack.add(Screen.Settings) },
             onOpenEras = { stack.add(Screen.Eras) },
+            onOpenRecent = { stack.add(Screen.Recent) },
         )
         Screen.Settings -> SettingsScreen(vm = vm, onBack = pop)
         is Screen.Login -> LoginScreen(vm = vm, flow = screen.flow, onDone = pop)
@@ -57,6 +62,7 @@ private fun App(vm: AppViewModel = viewModel()) {
             seriesId = screen.seriesId,
             onBack = pop,
             onReplace = { stack[stack.lastIndex] = Screen.Exercise(it) },
+            onOpenWorkout = { stack.add(Screen.Workout(it)) },
         )
         Screen.Eras -> ErasScreen(vm = vm, onBack = pop, onOpenEra = { stack.add(Screen.Era(it)) })
         is Screen.Era -> EraDetailScreen(
@@ -66,5 +72,7 @@ private fun App(vm: AppViewModel = viewModel()) {
             onReplace = { stack[stack.lastIndex] = Screen.Era(it) },
             onOpenExercise = { stack.add(Screen.Exercise(it)) },
         )
+        Screen.Recent -> RecentWorkoutsScreen(vm = vm, onBack = pop, onOpen = { stack.add(Screen.Workout(it)) })
+        is Screen.Workout -> WorkoutAnalysisScreen(vm = vm, activityId = screen.activityId, onBack = pop)
     }
 }

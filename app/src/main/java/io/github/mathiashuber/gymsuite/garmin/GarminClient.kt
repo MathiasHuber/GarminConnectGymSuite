@@ -85,5 +85,12 @@ class GarminClient(private val store: TokenStore) {
 
     fun exerciseSetsRaw(activityId: Long): String = get("/activity-service/activity/$activityId/exerciseSets")
 
+    /** Time series (timestamps, heart rate, ...) of an activity, downsampled by Garmin to at most [maxPoints]. */
+    fun activityDetailsRaw(activityId: Long, maxPoints: Int = 2000): String =
+        get("/activity-service/activity/$activityId/details", mapOf("maxChartSize" to "$maxPoints", "maxPolylineSize" to "0"))
+
+    /** Activity summary: start time, duration, average/max heart rate, calories. */
+    fun activitySummaryRaw(activityId: Long): String = get("/activity-service/activity/$activityId")
+
     fun exerciseSets(activityId: Long): List<StrengthSet> = GarminParsing.parseExerciseSets(exerciseSetsRaw(activityId))
 }

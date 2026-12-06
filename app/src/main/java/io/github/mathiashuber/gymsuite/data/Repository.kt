@@ -3,6 +3,8 @@ package io.github.mathiashuber.gymsuite.data
 import android.content.Context
 import io.github.mathiashuber.gymsuite.analysis.AnalysisSettings
 import io.github.mathiashuber.gymsuite.analysis.E1rmFormula
+import io.github.mathiashuber.gymsuite.analysis.WorkoutDetail
+import io.github.mathiashuber.gymsuite.analysis.WorkoutTimeline
 import io.github.mathiashuber.gymsuite.garmin.GarminClient
 import io.github.mathiashuber.gymsuite.garmin.GarminParsing
 import io.github.mathiashuber.gymsuite.garmin.GarminTokens
@@ -131,6 +133,30 @@ class Repository(context: Context) {
         return store
     }
 
+    private val detailDir = File(context.filesDir, "workout_details")
+
+    fun cachedDetail(activityId: Long): WorkoutDetail? = File(detailDir, "$activityId.json").takeIf { it.exists() }?.let {
+        runCatching { GarminParsing.json.decodeFromString<WorkoutDetail>(it.readText()) }.getOrNull()
+    }
+
+    fun cachedDetailIds(): Set<Long> =
+        detailDir.listFiles().orEmpty().mapNotNull { it.name.removeSuffix(".json").toLongOrNull() }.toSet()
+
+    /**
+     * Set timings and heart rate of one workout. Downloaded on demand (three
+     * requests) and cached; [refresh] downloads again, e.g. after editing sets.
+     */
+    fun detail(activityId: Long, refresh: Boolean = false): WorkoutDetail {
+        if (!refresh) cachedDetail(activityId)?.let { return it }
+        val sets = client.exerciseSetsRaw(activityId)
+        val details = runCatching { client.activityDetailsRaw(activityId) }.getOrNull()
+        val summary = runCatching { client.activitySummaryRaw(activityId) }.getOrNull()
+        val detail = WorkoutTimeline.build(activityId, sets, details, summary)
+        detailDir.mkdirs()
+        writeAtomically(File(detailDir, "$activityId.json"), GarminParsing.json.encodeToString(detail))
+        return detail
+    }
+
     fun exportJson(): String = GarminParsing.json.encodeToString(ExportBundle(load(), loadUserData()))
 
     fun exportCsv(): String = Export.toCsv(load().workouts, loadUserData())
@@ -139,5 +165,6 @@ class Repository(context: Context) {
     fun clearData() {
         file.delete()
         rawDir.deleteRecursively()
+        detailDir.deleteRecursively()
     }
 }

@@ -70,6 +70,7 @@ fun HomeScreen(
     onOpenExercise: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenEras: () -> Unit,
+    onOpenRecent: () -> Unit,
 ) {
     val store by vm.store.collectAsStateWithLifecycle()
     val eras by vm.eras.collectAsStateWithLifecycle()
@@ -150,6 +151,9 @@ fun HomeScreen(
             }
             eras?.takeIf { it.eras.any { e -> !e.sporadic } }?.let { res ->
                 item(key = "eras") { ErasCard(res, onClick = onOpenEras) }
+            }
+            store.workouts.maxByOrNull { it.startTimeLocal }?.let { latest ->
+                item(key = "recent") { RecentCard(latest, onClick = onOpenRecent) }
             }
             if (summaries.isNotEmpty()) {
                 item {
@@ -242,6 +246,25 @@ private fun ErasCard(result: EraResult, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+        }
+    }
+}
+
+/** Entry to the per-workout analysis: sets, rests and heart rate. */
+@Composable
+private fun RecentCard(latest: io.github.mathiashuber.gymsuite.data.Workout, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable(onClick = onClick)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Workout analysis", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text("Recent →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            Text(
+                "Sets, rest times and heart rate for any workout. Latest: " + latest.name.replace("\u200B", "") +
+                    ", " + runCatching { java.time.LocalDate.parse(latest.date).format(dayFormat) }.getOrDefault(latest.date),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -57,6 +57,28 @@ You can rename eras, merge an era into the previous one, or start a new era
 at any session. The **Eras** chip on an exercise chart shades the eras behind
 your progress line.
 
+### Workout analysis
+
+**Workout analysis** on the home screen lists your synced workouts, newest
+first. Nothing extra is downloaded until you pick one. Then the app fetches
+that workout's set timings and heart rate from Garmin, keeps them on the
+phone, and opens the analysis:
+
+- **Summary:** duration, sets, time under load vs. resting, average and max
+  heart rate, average rest, and calories.
+- **Heart-rate chart:** shaped like Garmin's, with work sets shaded in each
+  exercise's colour and rests in grey. Turn either overlay on or off. Tap or
+  drag to read time, bpm and the set or rest at that moment. Select a set to
+  zoom to that exercise.
+- **Sets & rests:** every set with its start time, duration, reps × weight,
+  and average/max heart rate. Every rest shows its length and how far your
+  heart rate came down (start → end).
+
+Rests come from the rest sets your watch recorded; any gap between two sets
+with no recorded rest is counted as rest. The refresh button downloads the
+workout again, which you'd do after editing it in Garmin Connect. You can also
+open a workout from an exercise's session list (**Heart rate & rests**).
+
 Favorites, groups, exclusions and era edits live in their own file on the phone. A full
 resync or **Delete local data** doesn't touch them. The JSON export includes
 them, and the CSV has `group` and `excluded` columns.
@@ -114,6 +136,8 @@ endpoints at any time.
 |---|---|
 | Strength activities | `GET connectapi.garmin.com/activitylist-service/activities/search/activities?activityType=fitness_equipment` (filtered to `strength_training` in the app) |
 | Sets of an activity | `GET connectapi.garmin.com/activity-service/activity/{id}/exerciseSets` |
+| Heart-rate series (on demand) | `GET connectapi.garmin.com/activity-service/activity/{id}/details?maxChartSize=2000` |
+| Activity summary (on demand) | `GET connectapi.garmin.com/activity-service/activity/{id}` |
 
 Garmin reports set weight in grams; the app converts it to kg. Rest sets are
 dropped. If Garmin listed several candidate exercises for a set, the one with
@@ -141,7 +165,7 @@ Needs JDK 17+ and the Android SDK (Android Studio, or `ANDROID_HOME` set):
 app/src/main/java/io/github/mathiashuber/gymsuite/
   garmin/    login ticket → token exchange, refresh, API calls, JSON parsing
   data/      models, on-device storage, sync, CSV export
-  analysis/  e1RM formulas, per-session progression, era detection
-  ui/        Compose screens and the progress chart
+  analysis/  e1RM formulas, per-session progression, era detection, workout time line
+  ui/        Compose screens, the progress chart and the heart-rate chart
 tools/       python-garminconnect helper (token export, CSV export)
 ```
